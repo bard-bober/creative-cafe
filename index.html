@@ -1,0 +1,62 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#ffe9cc">
+  <title>Creative Cafe</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="cafe.css"><link rel="stylesheet" href="table.css">
+</head>
+<body>
+  <main>
+    <canvas id="scene" aria-label="3D cake stand. Drag to turn your cake and scroll to zoom."></canvas>
+    <div id="workarea"></div>
+    <svg id="guide" aria-hidden="true"><path id="trail"></path></svg>
+    <header>
+      <h1><span data-icon="logo"></span>Creative Cafe</h1>
+      <div class="history surface">
+        <button data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+        <button data-action="redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+      </div>
+      <button class="surface circle" data-icon="help" data-action="help" title="How to play" aria-label="How to play"></button>
+      <button class="primary" data-action="photo" title="Take a photo"><span data-icon="camera"></span><span>Photo</span></button>
+    </header>
+    <nav id="tools" class="surface" aria-label="Cake tools"></nav>
+    <aside id="panel" class="surface" aria-label="Tool options"></aside>
+    <div id="cakeChooser">
+      <div id="cakeMenu" class="surface" hidden></div>
+      <div class="surface cakeButtons">
+        <button id="cakeName" data-action="menu" aria-haspopup="true" aria-expanded="false"></button>
+        <button data-action="new" data-icon="plus" title="New cake" aria-label="New cake"></button>
+      </div>
+    </div>
+    <div id="camera" class="surface" role="group" aria-label="Camera">
+      <button data-action="left" data-icon="left" title="Rotate left" aria-label="Rotate left"></button>
+      <button data-action="right" data-icon="right" title="Rotate right" aria-label="Rotate right"></button>
+      <i></i>
+      <button data-action="out" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+      <button data-action="view" data-icon="cube" title="Switch between front and top view" aria-label="Switch view"></button>
+      <button data-action="in" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+      <i></i>
+      <button data-action="home" data-icon="home" title="Reset view" aria-label="Reset view"></button>
+    </div>
+    <output id="message" aria-live="polite"></output>
+    <dialog id="modal" class="surface"></dialog>
+    <noscript>Turn on JavaScript in your browser to play Creative Cafe.</noscript>
+  </main>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/polygon-clipping.umd.min.js"></script>
+  <script src="src/recipes.js"></script>
+  <script src="src/sculpt.js"></script>
+  <script src="src/paint.js"></script>
+  <script src="src/models.js"></script>
+  <script src="src/stage.js"></script>
+  <script src="src/icons.js"></script>
+  <script src="src/candy.js"></script>
+  <script src="src/fruit.js"></script>
+  <script src="src/table.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
+

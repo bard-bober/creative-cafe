@@ -1,0 +1,149 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Creative Cafe recipe tests</title>
+<style>body{font:18px/1.6 system-ui;margin:4vw;color:#59362d;background:#fff9ed}li{color:#26755a}.error{color:#b62249}</style>
+<h1>Creative Cafe recipe tests</h1>
+<p>These checks use sample cakes. They leave your saved cakes alone.</p>
+<ol></ol>
+<h2></h2>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/polygon-clipping.umd.min.js"></script>
+<script src="src/recipes.js"></script>
+<script src="src/sculpt.js"></script>
+<script src="src/candy.js"></script>
+<script>
+  const B=Bakery;
+  const layer=size=>B.layer('Vanilla','Round',size);
+  let failed=0;
+  function check(name,run) {
+    const row=document.createElement('li');
+    document.querySelector('ol').append(row);
+    try {
+      if(!run()) throw new Error('Unexpected result');
+      row.textContent='Passed — '+name;
+    } catch (error) {
+      failed++;
+      row.className='error';
+      row.textContent='Failed — '+name+' ('+error.message+')';
+    }
+  }
+  check('A slice keeps the layers and shares the toppings between the two pieces',()=>{
+    const cake=B.starter();
+    const p=cake.pieces[0];
+    const parts=B.cut(p,[[0,-3],[0,3]],'Slice');
+    B.settle({pieces:parts});
+    return parts.length===2 && parts.every(q=>q.layers.length===3 && q.y===0)
+      && parts[0].decorations.length+parts[1].decorations.length===p.decorations.length;
+  });
+  check('A drawn triangle trims a rotated cake at the right spot',()=>{
+    const p=B.piece([layer(100),layer(80)]);
+    p.angle=1.3; p.x=.7;
+    const [triangle]=B.cut(p,[[0,0],[1,1],[1,-1]],'Outline');
+    return triangle.layers.length===2 && triangle.layers[0].rings[0].length===3 &&
+      B.surface(triangle,...B.toLocal(triangle,[.8,0]))===1 &&
+      B.surface(triangle,...B.toLocal(triangle,[.1,.5]))===-1;
+  });
+  check('A small cake can fit through a hole in a bigger one',()=>{
+    const [ring]=B.cut(B.piece([layer(100)]),[[-1,-1],[1,-1],[1,1],[-1,1]],'Punch');
+    const small=B.piece([layer(25)]);
+    B.settle({pieces:[ring,small]});
+    return B.surface(ring,0,0)===-1 && small.y===0;
+  });
+  check('A cut that misses the cake leaves it alone',()=>{
+    const p=B.piece([layer(100)]);
+    const hole=B.cut(p,[[3,3],[3,4],[4,4],[4,3]],'Punch');
+    const slice=B.cut(p,[[3,3],[3,4]],'Slice');
+    return !hole.length && !slice.length && p.layers[0].shape==='Round';
+  });
+  check('A piece can land on an exposed lower layer',()=>{
+    const base=B.piece([layer(100),layer(30)]), small=B.piece([layer(25)]);
+    small.x=1.65;
+    B.settle({pieces:[base,small]},small);
+    return Math.abs(small.y-B.height)<.0001;
+  });
+  check('Taking away a support lets a cake drop back to the plate',()=>{
+    const base=B.piece([layer(100)]), top=B.piece([layer(60)]);
+    B.settle({pieces:[top,base]},top);
+    if(top.y!==B.height) return false;
+    B.settle({pieces:[top]});
+    return top.y===0;
+  });
+  check('Shrinking a piece also shrinks and moves its icing lines',()=>{
+    const p=B.piece([layer(100)]);
+    p.decorations.push({type:'Piping',size:1,x:1,z:0,points:[[1,0],[1,1]]});
+    B.scale(p,.5);
+    const d=p.decorations[0];
+    return d.x===.5 && d.size===.5 && d.points[1][1]===.5;
+  });
+  check('Bare sponge supports a second piece without leaving a gap',()=>{
+    const base=B.piece([layer(100),layer(80)]), small=B.piece([layer(40)]);
+    const cake={pieces:[base,small]};
+    base.layers[0].icing=null;
+    B.settle(cake,small);
+    if(Math.abs(small.y-(B.spongeHeight+B.height))>.0001) return false;
+    base.layers[0].icing=B.pink;
+    B.settle(cake);
+    return Math.abs(small.y-2*B.height)<.0001;
+  });
+  check('Both slices keep a bare layer and the frosting on the next layer',()=>{
+    const p=B.piece([layer(100),layer(100)]);
+    p.layers[0].icing=null;
+    const pieces=B.cut(p,[[0,-3],[0,3]],'Slice');
+    return pieces.length===2 && pieces.every(q=>q.layers[0].icing===null &&
+      q.layers[1].icing===B.cream && B.elevations(q)[1]===B.spongeHeight);
+  });
+  check('An old candy and two copies of a different candy give two reusable designs',()=>{
+    const latest={rings:[[[0,0],[.5,0],[0,.5]]],lines:[]};
+    const older={rings:[[[0,0],[.3,0],[.3,.3],[0,.3]]],lines:[]};
+    const p=B.piece([layer(100)]);
+    const candy={type:'Candy',mold:older,color:'#8844aa'};
+    p.decorations.push(candy,B.clone(candy));
+    const shelf=recoverCandies([{pieces:[p]}],latest);
+    return shelf.length===2 && shelf[0].color===candy.color && shelf[1].mold===latest;
+  });
+  check('Deleting the middle layer keeps the upper flower on its own sponge',()=>{
+    const p=B.piece([layer(100),layer(100),layer(100)]);
+    p.decorations=[1,2].map(level=>({type:'Flower',level,x:0,z:B.radius,sideY:.22,normal:[0,0,1]}));
+    B.prune(p,1);
+    return p.layers.length===2 && p.decorations.length===1 && p.decorations[0].level===1 &&
+      p.decorations[0].sideY===.22 && Math.abs(B.top(p)-2*B.height)<.0001;
+  });
+  check('Piping across a deleted layer splits into two strokes',()=>{
+    const p=B.piece([layer(90),layer(90),layer(90)]);
+    p.decorations=[{type:'Piping',level:0,points:[0,1,2].map(i=>[0,2,.1,0,0,1,i])}];
+    B.prune(p,1);
+    return p.decorations.length===2 && p.decorations[1].points[0][6]===1;
+  });
+  check('A diagonal knife changes the width of the same layer from bottom to top',()=>{
+    const p=B.piece([layer(100)]);
+    const [l]=Sculpt.carve(p,'Angle',[1,-1,0,.7]).layers;
+    const geo=Sculpt.geometry(l,0,B.spongeHeight);
+    const pos=geo.attributes.position;
+    let bottom=-Infinity,top=-Infinity;
+    for(let i=0;i<pos.count;i++) {
+      if(pos.getY(i)<.001) bottom=Math.max(bottom,pos.getX(i));
+      else top=Math.max(top,pos.getX(i));
+    }
+    geo.dispose();
+    return Math.abs(bottom-.7)<.001 && Math.abs(top-.7-B.spongeHeight)<.001;
+  });
+  check('A pyramid has a narrow base and four different slanted sides',()=>{
+    const p=Sculpt.carve(B.starter().pieces[0],'Pyramid');
+    return p.layers[0].planes.length===4 && !Sculpt.contains(p.layers[0],.5,0,0) &&
+      Sculpt.contains(p.layers[2],.5,.4,.5);
+  });
+  check('A spherical cake has a wider middle than its top, even after saving',()=>{
+    const p=B.clone(Sculpt.carve(B.starter().pieces[0],'Sphere'));
+    return Sculpt.contains(p.layers[1],.9,.35,0) && !Sculpt.contains(p.layers[2],.9,.68,0) &&
+      p.decorations.length===0;
+  });
+  check('Two little spheres can sit side by side even if the original layers were wider',()=>{
+    const p=Sculpt.carve(B.piece([layer(100)]),'Sphere'), q=B.clone(p);
+    q.x=1;
+    B.settle({pieces:[p,q]});
+    return q.y===0;
+  });
+  document.querySelector('h2').textContent=failed?failed+' tests failed':'All checks passed';
+</script>
+</html>

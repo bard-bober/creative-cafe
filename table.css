@@ -1,0 +1,58 @@
+﻿.station{position:absolute;pointer-events:auto;width:min(17%,18vh);display:block;line-height:1;text-align:center;border-radius:32%}
+#workarea .station:hover{background:none}
+.station img{display:block;width:100%;filter:drop-shadow(3px 7px 3px #8e45194a);transition:transform .2s}
+.station:hover img{transform:translateY(-4px) rotate(-4deg)}
+.station span{display:inline-block;background:var(--cream);padding:4px 11px;border-radius:16px;box-shadow:0 3px 0 #ac683459;font-size:14px;white-space:nowrap;position:relative;top:-4px}
+.blender{left:1%;top:2%}
+.fridge{left:50%;translate:-50%;top:calc(-1 * var(--edge) - 31px);width:min(14%,14vh)}
+.board.station{right:1%;top:2%;width:min(19%,20vh)}
+.plates{right:1%;bottom:2%}
+.visitor{left:1%;bottom:1%;touch-action:none;animation:arrive .65s ease-out}
+.visitor b{position:absolute;left:45%;top:20%;font-size:38px;color:#ff4673;text-shadow:0 2px white;animation:love .95s forwards}
+.visitor.walking{animation:walk 12s linear forwards;width:min(22%,22vh)}
+.walking img{animation:turn 12s step-end}
+@keyframes arrive{from{translate:0 80%;opacity:0}}
+@keyframes love{to{translate:15px -70px;opacity:0}}
+@keyframes turn{50%{scale:-1 1}}
+@keyframes walk{
+  0%{bottom:0}4%{bottom:14%}8%{bottom:3%}
+  50%{left:76%;bottom:0}90%{left:2%;bottom:4%}
+  94%{bottom:12%;opacity:1}100%{bottom:-12%;opacity:0}
+}
+.dishDialog{margin:auto var(--gap) auto auto;width:370px;padding:20px}
+.dishDialog::backdrop{background:#5629140d;backdrop-filter:none}
+.rowTools,.mixAdd,.coldRow,.fruitTypes,.paintPicker,.jar{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.rowTools>button,.mixAdd select,.coldRow button,.mixAdd input{flex:1}
+.rowTools .option,.fruitTypes .option{padding:7px;min-height:36px;font-size:14px;flex-direction:row}
+.rowTools .primary{margin:0}
+.paintPicker label,.mixAdd input{height:36px;border-radius:12px;overflow:hidden;cursor:pointer;border:2px solid #63351926}
+.paintPicker label{width:62px;border:3px solid white;box-shadow:0 0 0 2px var(--stroke)}
+.paintPicker input{opacity:0;width:100%;height:100%}
+.paintPicker{gap:11px}
+.paintPicker,.jar,.coldShelf{max-height:23vh;overflow:auto;padding:5px}
+.mixAdd select{min-width:0;padding:9px;border-radius:13px;border:2px solid var(--stroke);color:inherit;font:inherit;background:white}
+.mixAdd button{min-width:120px}
+.jar{background:#ffeacb;border-radius:16px;padding:12px;min-height:60px;color:var(--muted)}
+.jar button{background:white;border-radius:14px;font-size:14px;padding:6px 9px}
+.jar i,.fruitTypes i,.spongeBlends i{display:inline-block;width:16px;height:16px;border:1px solid #56291422;border-radius:50%}
+.result{height:68px;border:3px solid #73402a14;border-radius:20px;margin-top:15px}
+.spongeBlends,.spongeBlends button{width:100%;margin-top:9px}
+.candyBlends:empty{display:none}
+.candyShelf img{width:95%;height:95%;object-fit:contain}
+canvas.board{display:block;width:min(100%,34vh);margin:14px auto 0;border-radius:22px;touch-action:none;cursor:crosshair}
+#fruitHint{margin-bottom:0}
+dialog:has(canvas.board){width:435px;padding:20px}
+dialog .palette{margin:12px 0;padding:6px;overflow:auto;max-height:30vh;grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
+@media(max-width:760px){
+ .station{width:min(18%,11vh)}
+ .board.station{width:min(21%,12vh)}
+ .station span{font-size:11px;padding:3px 6px}
+ .fridge{top:0;width:min(14%,8vh)}
+ .dishDialog{margin:auto auto 4px;max-height:48vh}
+ #panel.layers .spongeBlends{grid-column:1/-1}
+}
+.paintPicker label{position:relative}
+.mixAdd input[type=color]{position:static;opacity:1;height:42px}
+dialog .rowTools [data-action=close]{position:static;width:auto;height:auto;border-radius:14px}
+dialog input[type=range]{--fill:50%}
+
