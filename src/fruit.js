@@ -1,9 +1,9 @@
-// Fruit is drawn in board coordinates. The same picture becomes the skin of the 3D slice.
+// Keep the original painted slices readable on saved cakes.
 const Fruit=(()=>{
   const fruit={Strawberry:'#ee344e',Orange:'#ff941f',Apple:'#e73a44',Blueberry:'#505fa2',Mint:'#56ac4c',Raspberry:'#dc2256',Kumquat:'#ffae22'};
   const shelf=[];
   try{shelf.push(...JSON.parse(localStorage.getItem('cafe-fruit')||'[]'));}catch{}
-  function fresh(name) {
+  function outline(name) {
     const ring=Array.from({length:96},(_,i)=>{
       const a=i*Bakery.tau/96,t=Math.sin(a),s=Math.cos(a);
       let x=s,y=t;
@@ -66,7 +66,7 @@ const Fruit=(()=>{
       }else if(name==='Apple'){
         if(cut){
           c.save();c.translate(150,150);c.scale(.92,.92);c.translate(-150,-150);
-          c.beginPath();fresh(name).pieces[0][0].forEach(pt=>c.lineTo(...pt));c.fillStyle='#ffefbc';c.fill();c.restore();
+          c.beginPath();outline(name).pieces[0][0].forEach(pt=>c.lineTo(...pt));c.fillStyle='#ffefbc';c.fill();c.restore();
           for(const s of [-1,1])oval(150+s*16,152,6,14,'#75412c',s*.34);
         }else oval(136,82,28,12,'#8e292b');
       }else if(name==='Blueberry'){
@@ -86,7 +86,7 @@ const Fruit=(()=>{
       }
     });
   }
-  function model(g,f) {
+  function legacyModel(g,f) {
     const rings=f.pieces[f.selected],pts=rings[0];
     const center=i=>(Math.min(...pts.map(pt=>pt[i]))+Math.max(...pts.map(pt=>pt[i])))/2;
     const x=center(0),z=center(1),s=({Blueberry:.0019,Raspberry:.0026,Kumquat:.0026,Mint:.0028})[f.name]||.0036;
@@ -98,70 +98,195 @@ const Fruit=(()=>{
     const {position,uv}=m.geometry.attributes;
     for(let i=0;i<m.geometry.groups[0].count;i++)uv.setXY(i,(position.getX(i)/s+x)/300,1-(z-position.getY(i)/s)/300);
   }
-  function board(dialog,done) {
-    let f=fresh('Strawberry'), mode='Cut', color='#fff6dc', drag, history=[];
+  const T=THREE,V=T.Vector3;
+  function fresh(name){
+    return {name,color:fruit[name],planes:[],lines:[],peeled:false,pose:new T.Quaternion().setFromEuler(new T.Euler(.34,-.24,-.15)).toArray()};
+  }
+  function model(g,f){
+    if(f.planes)Produce.model(g,f);
+    else legacyModel(g,f);
+  }
+  // One small renderer serves the board and all the saved thumbnails.
+  let viewer;
+  function studio(){
+    if(viewer)return viewer;
+    const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+    renderer.setSize(520,520);
+    const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.38,1.38,1.38,-1.38,.1,12);
+    camera.position.z=5;
+    const light=new T.DirectionalLight('#fff8eb',2.45);light.position.set(-3,6,5);
+    scene.add(light,new T.HemisphereLight('#fff8fa','#ffcda5',1.8));
+    let body;
+    function clear(){if(body)Models.dispose(body);body=null;}
+    function set(f){clear();body=Produce.build(scene,f);return body;}
+    function render(ctx){
+      renderer.render(scene,camera);
+      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+      ctx.drawImage(renderer.domElement,0,0,ctx.canvas.width,ctx.canvas.height);
+    }
+    viewer={set,render,camera,clear};
+    return viewer;
+  }
+  const thumbnails=new WeakMap();
+  function thumbnail(f){
+    if(!thumbnails.has(f)){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
+      const ctx=canvas.getContext('2d');
+      if(f.planes){
+        const view=studio();view.set(f);view.render(ctx);view.clear();
+      }else{ctx.scale(112/300,112/300);draw(ctx,f);}
+      thumbnails.set(f,canvas.toDataURL());
+    }
+    return thumbnails.get(f);
+  }
+  // Split a stroke too, so no icing floats above a discarded half.
+  function half(f,plane){
+    const lines=[];
+    for(const line of f.lines){
+      let run;
+      for(const point of line.points){
+        if(!Produce.inside(new V(...point),plane)){run=null;continue;}
+        if(!run){run={...line,points:[]};lines.push(run);}
+        run.points.push(point);
+      }
+    }
+    return {...f,lines,planes:[...f.planes,plane]};
+  }
+  function board(dialog,done,recipe){
+    let pieces=[recipe?Bakery.clone(recipe):fresh('Strawberry')],index=0,mode='Rotate',color='#fff6dc',drag,body;
+    const history=[],view=studio(),ray=new T.Raycaster();
+    const current=()=>pieces[index];
+    const remember=()=>history.push(Bakery.clone({pieces,index}));
     dialog.innerHTML='<button data-action="close" aria-label="Close">'+icon('close')+'</button><h2>Fruit board</h2>'+
       '<div class="fruitTypes">'+Object.keys(fruit).map(n=>'<button class="option" data-fruit="'+n+'"><i style="background:'+fruit[n]+'"></i>'+n+'</button>').join('')+'</div>'+
-      '<canvas width="300" height="300" class="board"></canvas><div class="rowTools"><button class="option" id="sliceFruit">Cut</button><button class="option" id="drawFruit">Decorate</button><button class="option" id="peel">Peel</button><button class="secondary" id="backFruit">Undo</button></div>'+
+      '<canvas width="520" height="520" class="board" aria-label="3D fruit"></canvas><div class="fruitPieces"></div>'+
+      '<div class="rowTools"><button class="option" id="turnFruit">Rotate</button><button class="option" id="sliceFruit">Cut</button><button class="option" id="drawFruit">Decorate</button><button class="option" id="peel">Peel</button><button class="secondary" id="backFruit">Undo</button></div>'+
       '<div id="fruitInk">'+Paint.picker('Icing',color)+'<input type="range" min="3" max="25" value="10" aria-label="Icing width"></div><p id="fruitHint"></p><button class="primary" id="useFruit">Use selected piece</button>';
     const get=s=>dialog.querySelector(s),canvas=get('canvas'),ctx=canvas.getContext('2d');
-    const render=()=>{
-      draw(ctx,f,true);
-      dialog.querySelectorAll('[data-fruit]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fruit===f.name));
-      get('#sliceFruit').setAttribute('aria-pressed',mode==='Cut');get('#drawFruit').setAttribute('aria-pressed',mode!=='Cut');
-      get('#peel').hidden=!['Orange','Kumquat'].includes(f.name);get('#peel').disabled=f.peeled;
-      get('#backFruit').disabled=!history.length;get('#fruitInk').hidden=mode==='Cut';
-      get('#fruitHint').textContent=mode==='Cut'?'Drag a line to slice. Tap the piece you want to use.':'Draw icing on the fruit. The pink outline marks your piece.';
-    };
     const width=get('input[type=range]');
     width.oninput=()=>width.style.setProperty('--fill',100*(width.value-3)/22+'%');
     width.oninput();
     Paint.bind(dialog,(_,c)=>color=c);
-    dialog.querySelectorAll('[data-fruit]').forEach(b=>b.onclick=()=>{f=fresh(b.dataset.fruit);history=[];render();});
-    get('#sliceFruit').onclick=()=>{mode='Cut';render();};
-    get('#drawFruit').onclick=()=>{mode='Draw';render();};
-    get('#peel').onclick=()=>{history.push(Bakery.clone(f));f.peeled=true;render();};
-    get('#backFruit').onclick=()=>{f=history.pop();render();};
-    function point(e){const r=canvas.getBoundingClientRect();return [300*(e.clientX-r.left)/r.width,300*(e.clientY-r.top)/r.height];}
+    function controls(){
+      const f=current();
+      for(const b of dialog.querySelectorAll('[data-fruit]'))b.setAttribute('aria-pressed',b.dataset.fruit===f.name);
+      for(const key of ['turnFruit','sliceFruit','drawFruit']){
+        const b=get('#'+key);
+        b.setAttribute('aria-pressed',b.textContent===mode);
+        b.onclick=()=>{mode=b.textContent;controls();};
+      }
+      get('#peel').hidden=!['Orange','Kumquat'].includes(f.name);get('#peel').disabled=f.peeled;
+      get('#backFruit').disabled=!history.length;get('#fruitInk').hidden=mode!=='Decorate';
+      canvas.style.cursor=mode==='Rotate'?'grab':'crosshair';
+      get('#fruitHint').textContent={Rotate:'Drag to turn the fruit. The side facing you will face out on the cake.',Cut:'Drag a line across the fruit. Choose a piece below, then rotate or cut it again.',Decorate:'Draw icing on the surface. Switch to Rotate to reach another side.'}[mode];
+    }
+    function refresh(){
+      const row=get('.fruitPieces');
+      row.innerHTML=pieces.length===1?'':pieces.map((p,i)=>'<button class="option" aria-label="Piece '+(i+1)+'" aria-pressed="'+(i===index)+'"><img alt="" src="'+thumbnail(p)+'"></button>').join('');
+      row.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{index=i;refresh();});
+      body=view.set(current());view.render(ctx);controls();
+    }
+    dialog.querySelectorAll('[data-fruit]').forEach(b=>b.onclick=()=>{
+      pieces=[fresh(b.dataset.fruit)];index=0;history.length=0;mode='Rotate';refresh();
+    });
+    get('#peel').onclick=()=>{
+      remember();
+      const f=current();
+      f.peeled=true;
+      // Move icing on the rind inward with the peeled surface.
+      for(const line of f.lines)for(const p of line.points){
+        if(f.planes.some(plane=>Math.abs(new V(...p).dot(new V(...plane))-plane[3])<.001))continue;
+        const k=.935-.026*Math.cos(10*Math.atan2(p[0],p[2]));
+        p[0]*=k;p[1]*=.94;p[2]*=k;
+      }
+      thumbnails.delete(f);refresh();
+    };
+    get('#backFruit').onclick=()=>{({pieces,index}=history.pop());refresh();};
+    function point(e){
+      const r=canvas.getBoundingClientRect();
+      return new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+    }
+    function pipe(pt){
+      ray.setFromCamera(pt,view.camera);
+      const hit=ray.intersectObject(body,false)[0];
+      if(!hit){drag.line=null;return;}
+      const p=body.worldToLocal(hit.point);
+      const last=drag.line?.points.at(-1);
+      const distance=last?p.distanceTo(new V(...last)):Infinity;
+      if(distance<.018)return;
+      if(distance>.23){
+        drag.line={color,width:+width.value,points:[]};
+        current().lines.push(drag.line);
+        drag.stroke=Models.group(body);
+      }
+      drag.line.points.push(p.toArray().map(n=>+n.toFixed(4)));
+      while(drag.stroke.children.length)Models.dispose(drag.stroke.children[0]);
+      Produce.icing(drag.stroke,drag.line);Paint.prepare(drag.stroke);
+      view.render(ctx);
+    }
     canvas.onpointerdown=e=>{
+      if(drag)return;
       canvas.setPointerCapture(e.pointerId);
-      drag=point(e);
-      const i=f.pieces.findIndex(r=>Bakery.inside(r,...drag));
-      if(i>=0) f.selected=i;
-      if(mode==='Draw'){history.push(Bakery.clone(f));f.lines.push({points:[drag],color,width:+get('input[type=range]').value});}
-      render();
+      const start=point(e);
+      drag={id:e.pointerId,start,prev:start};
+      if(mode==='Decorate'){remember();pipe(start);}
     };
     canvas.onpointermove=e=>{
-      if(!drag)return;
+      if(!drag||drag.id!==e.pointerId)return;
       const pt=point(e);
-      if(mode==='Draw'){f.lines.at(-1).points.push(pt);draw(ctx,f,true);}
-      else{draw(ctx,f,true);ctx.beginPath();ctx.moveTo(...drag);ctx.lineTo(...pt);ctx.strokeStyle='#ff4676';ctx.lineWidth=3;ctx.stroke();}
-    };
-    canvas.onpointercancel=()=>{drag=null;render();};
-    canvas.onpointerup=e=>{
-      if(!drag)return;
-      const [x,y]=drag,[u,v]=point(e),len=Math.hypot(u-x,v-y);
-      if(mode==='Cut'&&len>10){
-        const a=(u-x)*1000/len,b=(v-y)*1000/len;
-        const halves=[1,-1].flatMap(k=>polygonClipping.intersection(f.pieces[f.selected],[[[x-a,y-b],[x+a,y+b],[x+a-b*k,y+b+a*k],[x-a-b*k,y-b+a*k]]]));
-        if(halves.length>1){history.push(Bakery.clone(f));f.pieces.splice(f.selected,1,...halves.map(poly=>poly.map(r=>r.slice(0,-1))));f.cut=true;}
+      if(mode==='Rotate'){
+        const delta=pt.clone().sub(drag.prev);
+        const turn=new T.Quaternion().setFromEuler(new T.Euler(-delta.y*2.35,delta.x*2.35,0));
+        body.quaternion.premultiply(turn).normalize();
+        current().pose=body.quaternion.toArray();
+        drag.prev=pt;view.render(ctx);
+      }else if(mode==='Decorate')pipe(pt);
+      else{
+        view.render(ctx);ctx.beginPath();
+        ctx.moveTo((1+drag.start.x)*260,(1-drag.start.y)*260);ctx.lineTo((1+pt.x)*260,(1-pt.y)*260);
+        ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#ed426b';ctx.lineWidth=5;ctx.stroke();
       }
-      drag=null;render();
+    };
+    function slice(from,to){
+      const delta=to.clone().sub(from);
+      if(delta.length()<.05)return;
+      const n=new V(-delta.y,delta.x,0).normalize();
+      const d=(n.x*from.x+n.y*from.y)*view.camera.right;
+      n.applyQuaternion(body.quaternion.clone().invert());
+      const plane=[...n.toArray(),d],pos=body.geometry.attributes.position,p=new V();
+      let min=Infinity,max=-Infinity;
+      for(let i=0;i<pos.count;i++){
+        const side=n.dot(p.fromBufferAttribute(pos,i))-d;
+        min=Math.min(min,side);max=Math.max(max,side);
+      }
+      if(min>-.015||max<.015)return false;
+      remember();
+      const f=current();
+      pieces.splice(index,1,half(f,plane),half(f,plane.map(v=>-v)));
+      return true;
+    }
+    canvas.onpointercancel=canvas.onpointerup=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      let result;
+      if(mode==='Cut'&&e.type==='pointerup')result=slice(drag.start,point(e));
+      thumbnails.delete(current());drag=null;
+      refresh();
+      if(result===false)get('#fruitHint').textContent='That missed the fruit. Try cutting closer to the middle.';
     };
     get('#useFruit').onclick=()=>{
-      shelf.push({...f,pieces:[f.pieces[f.selected]],selected:0});
+      shelf.push(current());
       let saved=true;
       try{localStorage.setItem('cafe-fruit',JSON.stringify(shelf));}catch{saved=false;}
-      dialog.close();done(shelf.length-1,saved);
+      view.clear();dialog.close();done(shelf.length-1,saved);
     };
-    render();dialog.showModal();
+    dialog.addEventListener('close',view.clear,{once:true});
+    refresh();dialog.showModal();
   }
-  function tray(active) {
+  function tray(active){
     if(!shelf.length)return '';
-    return '<h3>My fruit</h3><div class="candyShelf">'+shelf.map((f,i)=>{
-      const canvas=document.createElement('canvas');canvas.width=canvas.height=300;draw(canvas.getContext('2d'),f);
-      return '<button class="option" data-slice="'+i+'" title="'+f.name+'" aria-pressed="'+(i===active)+'"><img alt="'+f.name+'" src="'+canvas.toDataURL()+'"></button>';
-    }).join('')+'</div>';
+    const edit=shelf[active]?.planes?'<button data-action="editFruit" class="editCandy">Edit fruit</button>':'';
+    return '<h3>My fruit'+edit+'</h3><div class="candyShelf">'+shelf.map((f,i)=>
+      '<button class="option" data-slice="'+i+'" title="'+f.name+'" aria-pressed="'+(i===active)+'"><img alt="'+f.name+'" src="'+thumbnail(f)+'"></button>').join('')+'</div>';
   }
   return {fruit,shelf,model,board,tray,fresh};
 })();

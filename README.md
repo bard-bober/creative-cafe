@@ -9,17 +9,17 @@ To play offline, double-click **index.html**. Keep the files and folders togethe
 ## Around the table
 
 - **Blender** — Choose an ingredient and tap **+ Add**. Add more ingredients, including whole cakes, or pick an extra color. The blender takes copies. **One color** averages the colors. **Gradient** puts them in order. Tap a jar item to remove it, or **Keep mix** to save the result. Try it in **Frost**, **Decorate**, or **Layers → Layer color** for your next sponge.
-- **Fridge** — Open a saved cake, start another, or stack a copy of another cake on yours. Each cake remembers its own serving dish.
-- **Fruit board** — Pick fruit or mint. You can peel an orange or kumquat. Drag a straight cut across the selected piece, tap the part you want and draw icing in **Decorate**. Press **Use selected piece**, then tap the cake. Your piece stays in **My fruit**.
+- **Fridge** — Open a saved cake, start another, add a sample, stack a copy or delete the current cake. Each cake remembers its own serving dish.
+- **Fruit board** — Drag to rotate the fruit or mint. You can peel an orange or kumquat. Choose **Cut**, drag a line and pick a piece below the board. Rotate it to see the inside, cut again or draw icing with **Decorate**. Aim the side you want to show toward you. Press **Use selected piece**, then tap the cake. Choose **Edit fruit** in **My fruit** to make another version.
 - **Plates** — Pick a plate or stand. Change the shape, size, dish color, pattern and pattern color separately. Watch the preview on your cake. Press **Keep dish** to save it or close the window to cancel.
 - **Blue paws** — Tap or stroke the cat when she visits. As she gets to know you, she comes back sooner, peeks up and sometimes jumps onto the table for a walk.
 
 ## Try making a two-tier cake
 
-1. Keep the starter cake on its plate. Click **+** beside **Cake 1** for a new plate.
+1. Keep the starter cake on its plate. Open the **Fridge** and choose **New cake**.
 2. Choose **Chocolate**, the heart shape and **55%** size. Click **Add layer**.
 3. Pick **Decorate → Design a candy**. Draw a shape, add details, then press **Use candy**. Tap the heart to place your creation.
-4. Open **Cake 2** at the bottom left and switch to **Cake 1**. Open the menu again and press **Stack on top** beside Cake 2. A copy lands on the first cake. The original Cake 2 stays on its plate.
+4. In the fridge, switch back to **Cake 1**. Open the fridge again and press **Stack on top** beside Cake 2. A copy lands on the first cake. The original Cake 2 stays on its plate.
 5. Drag the table to look around. Try the cube for a view from above. **Photo** lets you save a picture without the controls.
 
 ## Try sculpting
@@ -49,7 +49,8 @@ Undo cake changes with **Ctrl+Z** and redo with **Ctrl+Y**. Your browser saves t
 | [src/models.js](src/models.js) | Turns those recipes into 3D sponge, icing and toppings. |
 | [src/table.js](src/table.js) and [table.css](table.css) | Make the clickable table objects, cat visits, blender and serving dishes. |
 | [src/paint.js](src/paint.js) | Mixes and saves colors. Draws the same gradient in the palette and on 3D objects. |
-| [src/fruit.js](src/fruit.js) | Cuts fruit outlines and wraps each slice in the picture drawn on the board. |
+| [src/fruit.js](src/fruit.js) | Handles dragging, cutting, icing and saving fruit on the board. |
+| [src/produce.js](src/produce.js) | Builds the 3D fruit for both the board and the cake, using the same knife as the cake tools. |
 | [src/stage.js](src/stage.js) | Builds the kitchen and handles lights, camera and photos. |
 | [src/game.js](src/game.js) | Connects player actions to recipes, animates drops, and handles saving and undo. |
 | [src/candy.js](src/candy.js) | Turns your drawing into a reusable candy design. |

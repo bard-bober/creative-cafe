@@ -14,6 +14,7 @@
 <script src="src/sculpt.js"></script>
 <script src="src/paint.js"></script>
 <script src="src/models.js"></script>
+<script src="src/produce.js"></script>
 <script src="src/fruit.js"></script>
 <script src="src/table.js"></script>
 <script src="src/candy.js"></script>
@@ -171,6 +172,33 @@
       Models.dispose(g);
       return positions.count>0 && positions.array.every(Number.isFinite);
     });
+  });
+  check('Two cuts leave solid fruit with both cut faces closed',()=>{
+    return Object.keys(Fruit.fruit).every(name=>{
+      const f=Fruit.fresh(name);
+      f.planes=[[1,0,0,0],[0,1,0,0]];
+      const geo=Produce.geometry(B.clone(f));
+      const {position,normal}=geo.attributes;
+      let first=false,second=false;
+      for(let i=0;i<position.count;i++){
+        if(position.getX(i)>.00001||position.getY(i)>.00001)return false;
+        if(i>=geo.groups[1].start){
+          if(normal.getX(i)===1)first=true;
+          if(normal.getY(i)===1)second=true;
+        }
+      }
+      geo.dispose();
+      return first&&second;
+    });
+  });
+  check('A rotated orange rests on the cake after saving',()=>{
+    const f=Fruit.fresh('Orange'),g=new THREE.Group();
+    f.planes=[[0,1,0,0]];
+    f.pose=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2).toArray();
+    Fruit.model(g,B.clone(f));
+    const box=new THREE.Box3().setFromObject(g,true);
+    Models.dispose(g);
+    return Math.abs(box.min.y)<.0001 && Math.abs(box.max.y-.39)<.001;
   });
   document.querySelector('h2').textContent=failed?failed+' tests failed':'All checks passed';
 </script>

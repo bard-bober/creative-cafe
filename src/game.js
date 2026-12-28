@@ -2,7 +2,7 @@
 (() => {
   const B=Bakery, M=Models;
   const $=selector=>document.querySelector(selector);
-  const scene=$('#scene'), panel=$('#panel'), menu=$('#cakeMenu'), modal=$('#modal');
+  const scene=$('#scene'), panel=$('#panel'), modal=$('#modal');
   const storageKey='creative-cafe-1';
   const state={tool:'Layers',flavor:'Vanilla',shape:'Round',size:100,mode:'Slice',
     topping:'Berry',color:'#f43648',icing:B.pink,brush:100,scale:100,rotation:0,
@@ -136,7 +136,7 @@
     state.selected=clamp(state.selected,0,Math.max(0,cake().pieces.length-1));
     rebuild(drop);
     renderPanel();
-    renderMenu();
+    $('#fridge span').textContent='Fridge · Cake '+studio.active;
     historyButtons();
     save();
   }
@@ -235,18 +235,6 @@
     if(!p && state.tool!=='Layers') html=title('Empty plate')+'<p>Add a layer to start your cake.</p>'+action('layers','Choose a layer','primary');
     panel.innerHTML=html;
   }
-  function renderMenu() {
-    $('#cakeName').innerHTML=icon('cake')+'Cake '+studio.active+icon('up');
-    menu.innerHTML='<h2>My cakes</h2>'+studio.cakes.map(c=>'<div class="row">'+
-      '<button data-open="'+c.id+'" class="'+(c===cake()?'active':'')+'">'+icon('cake')+'Cake '+c.id+'</button>'+
-      (c!==cake() && c.pieces.length && selected()?'<button class="stack" data-stack="'+c.id+'">Stack on top</button>':'')+
-      '</div>').join('')+action('new',icon('plus')+'New cake','secondary wide')+
-      action('starter','Add a sample cake','secondary wide')+action('remove',icon('trash')+'Delete this cake','secondary wide danger');
-  }
-  function toggleMenu(open) {
-    menu.hidden=!open;
-    $('#cakeName').setAttribute('aria-expanded',open);
-  }
   function showDialog(title,body) {
     modal.innerHTML='<button data-action="close" aria-label="Close">'+icon('close')+'</button><h2>'+title+'</h2>'+body;
     modal.showModal();
@@ -297,11 +285,11 @@
     switch(name) {
       case 'new': return addCake(false);
       case 'starter': return addCake(true);
-      case 'menu': return toggleMenu(menu.hidden);
       case 'undo': return travel(undo,redo);
       case 'redo': return travel(redo,undo);
       case 'close': return modal.close();
       case 'layers': return changeTool('Layers');
+      case 'editFruit': return openFruit(Fruit.shelf[fruitIndex]);
       case 'layerColor':
         showDialog('Layer color','<p>Pick a saved mix for the next sponge.</p><div class="palette">'+Paint.swatches('paint',state.paint)+'</div>'+action('natural','Use flavor color','secondary wide'));
         return;
@@ -353,7 +341,7 @@
           '<p><strong>Sculpt.</strong> Use Angled trim to shave off a corner. Turn 90° for the next cut. The trash button beside Add layer lets you delete one layer.</p>'+
           '<p><strong>Decorate.</strong> Tap any visible surface for toppings or draw icing across it. Drag the table to reach the back. Design a candy to add it to My candies.</p>'+
           '<p><strong>Table tools.</strong> Tap the blender to save colors, the fruit board to slice toppings, or the plates to design a stand. The fridge keeps your cakes. Pet the blue paws when they appear.</p>'+
-          '<p><strong>Combine cakes.</strong> Use + beside the cake name for a new plate. Make a smaller cake, open the first cake from the name menu, then choose Stack on top beside the smaller one.</p>'+
+          '<p><strong>Combine cakes.</strong> Open the fridge and choose New cake. Make a smaller cake, reopen your first cake, then use Stack on top beside the smaller cake in the fridge.</p>'+
           '<p>'+(saved?'This browser saves your cakes automatically.':'Browser saving is unavailable.')+' Undo works until you reload.</p>');
         return;
       case 'photo': {
@@ -400,11 +388,9 @@
   document.addEventListener('click',e=>{
     if(drag) return;
     const btn=e.target.closest('button');
-    if(!menu.contains(e.target) && !e.target.closest('#cakeName')) toggleMenu(false);
     if(!btn) return;
     const {action,tool,key,value,open,stack}=btn.dataset;
-    if(modal.open && (open||stack||action==='new'))modal.close();
-    if(btn.closest('#cakeMenu')) toggleMenu(false);
+    if(modal.open && (open||stack||['new','starter','remove'].includes(action)))modal.close();
     if(btn.dataset.slice!==undefined) selectFruit(+btn.dataset.slice);
     else if(tool) changeTool(tool);
     else if(action) doAction(action);
@@ -447,7 +433,6 @@
   panel.addEventListener('change',e=>{ if(e.target.dataset.color) renderPanel(); });
   document.addEventListener('keydown',e=>{
     if(drag || modal.open) return;
-    if(e.key==='Escape') toggleMenu(false);
     if(e.ctrlKey||e.metaKey) {
       const key=e.key.toLowerCase();
       if(key==='z'||key==='y') {e.preventDefault();doAction(key==='y'||e.shiftKey?'redo':'undo');}
@@ -527,7 +512,7 @@
   }
   function start(e) {
     if(drag||modal.open) return;
-    clearPreview(); toggleMenu(false);
+    clearPreview();
     cancelAnimationFrame(dropFrame);
     for (const f of falling) f.node.position.y=f.floor;
     if(falling.length) stage.refresh();
@@ -752,20 +737,33 @@
   }
   setTable(key=>{
     if(drag||modal.open)return;
-    toggleMenu(false);clearPreview();
+    clearPreview();
     if(key==='blender') blender(modal,studio.cakes,candies,state,ok=>{
       renderPanel();message(ok?'Blend saved in your color palettes':'Keep this tab open to use this mix');
     });
-    if(key==='board') Fruit.board(modal,(i,ok)=>{
-      selectFruit(i);message(!ok?'Fruit ready for this session':selected()?'Tap the cake to place your fruit':'Add a layer, then open Decorate');
-    });
+    if(key==='board') openFruit();
     if(key==='plates') Dishes.editor(modal,cake().dish,stage.dish,d=>{remember();cake().dish=d;done();});
-    if(key==='fridge'){
-      showDialog('Cake fridge','<p>Every cake is stored here automatically. Open one to work on it.</p><div class="coldShelf">'+
-        studio.cakes.map(c=>'<div class="coldRow"><button class="secondary" data-open="'+c.id+'">'+icon('cake')+'Cake '+c.id+' · '+c.pieces.reduce((n,p)=>n+p.layers.length,0)+' layers'+(c===cake()?' ✓':'')+'</button>'+
-        (c!==cake()&&selected()&&c.pieces.length?'<button class="secondary" data-stack="'+c.id+'">Stack on top</button>':'')+'</div>').join('')+'</div>'+action('new',icon('plus')+'New cake','primary'));
-    }
+    if(key==='fridge') openFridge();
   });
+  function openFruit(recipe){
+    Fruit.board(modal,(i,ok)=>{
+      selectFruit(i);message(!ok?'Fruit ready for this session':selected()?'Tap the cake to place your fruit':'Add a layer, then open Decorate');
+    },recipe);
+  }
+  function openFridge(){
+    const rows=studio.cakes.map(c=>{
+      const count=c.pieces.reduce((n,p)=>n+p.layers.length,0);
+      const label='Cake '+c.id+' · '+count+(count===1?' layer':' layers');
+      const open='<button class="secondary" data-open="'+c.id+'" aria-current="'+(c===cake())+'">'+
+        icon('cake')+label+(c===cake()?' ✓':'')+'</button>';
+      const stack=c!==cake()&&selected()&&count?'<button class="secondary" data-stack="'+c.id+'">Stack on top</button>':'';
+      return '<div class="coldRow">'+open+stack+'</div>';
+    });
+    showDialog('Cake fridge','<p>Every cake is stored here automatically. Open one to work on it.</p>'+
+      '<div class="coldShelf">'+rows.join('')+'</div>'+action('new',icon('plus')+'New cake','primary')+
+      action('starter','Add a sample cake','secondary wide')+
+      action('remove',icon('trash')+'Delete Cake '+studio.active,'secondary wide danger'));
+  }
   done();
   if(!saved) message('Saving is off in this browser');
 })();

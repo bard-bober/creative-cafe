@@ -34,7 +34,7 @@ const Sculpt=(()=>{
       const u=seam[0].clone().sub(center).normalize(), v=normal.clone().cross(u);
       const angle=pt=>{const delta=pt.clone().sub(center);return Math.atan2(delta.dot(v),delta.dot(u));};
       seam.sort((p,q)=>angle(p)-angle(q));
-      kept.push({points:seam,hidden});
+      kept.push({points:seam,hidden,normal});
     }
     return kept;
   }
@@ -247,5 +247,5 @@ const Sculpt=(()=>{
     Bakery.prune(p);
     return p.layers.length?p:null;
   }
-  return {geometry,bounds,carve,contains,transform,trimLoop,footprint};
+  return {geometry,bounds,carve,contains,transform,trimLoop,footprint,clip};
 })();
