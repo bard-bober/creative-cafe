@@ -1,4 +1,4 @@
-﻿// The collection belongs to the whole cafe. Each placed candy keeps its own
+// The collection belongs to the whole cafe. Each placed candy keeps its own
 // design, so editing a favorite won't change a cake you've already finished.
 const candyKey='creative-cafe-candies';
 function saveCandies(candies) {
@@ -88,6 +88,7 @@ function designCandy(dialog, previous, color, onUse) {
     get('drawUndo').disabled=!history.length;
     get('drawHint').textContent=shape?'Draw the outside edge of your candy. A new outline replaces the old one.':
       'Draw a face, stripes or dots on your candy. Change color for each line.';
+    dialog.querySelectorAll('.candyBlends button').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.value===(shape?color:detailColor)));
     ink.value=Paint.stops(shape?color:detailColor)[0];
     const rings=shape && stroke && stroke.length>2 ? [stroke]:draft.rings;
     const lines=draft.lines.slice();
@@ -180,4 +181,3 @@ function designCandy(dialog, previous, color, onUse) {
   paint();
   dialog.showModal();
 }
-

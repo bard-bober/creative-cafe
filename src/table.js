@@ -1,4 +1,4 @@
-﻿// The cake stays on the turntable. Its dish can change independently.
+// The cake stays on the turntable. Its dish can change independently.
 const Dishes=(()=>{
   const {group,solid,ball,lathe,shadow}=Models;
   const defaults={kind:'Stand',shape:'Round',size:100,color:'#80d7cc',pattern:'Dots',ink:'#fff6dc'};
@@ -51,6 +51,7 @@ const Dishes=(()=>{
       '<h3>Design color</h3>'+Paint.picker('ink',d.ink)+'<button class="primary">Keep dish</button>';
     function update(){
       for(const b of dialog.querySelectorAll('[data-dish]')) b.setAttribute('aria-pressed',d[b.dataset.dish]===b.value);
+      dialog.querySelector('input[type=range]').style.setProperty('--fill',100*(d.size-75)/55+'%');
       dialog.querySelector('h3 span').textContent=d.size+'%';preview(d);
     }
     dialog.querySelectorAll('[data-dish]').forEach(b=>b.onclick=()=>{d[b.dataset.dish]=b.value;update();});
@@ -176,11 +177,11 @@ function setTable(open) {
   renderer.dispose();
   const cat=button('visitor','Pet cat',frames[0]);cat.hidden=true;
   const img=cat.querySelector('img');
-  let love=0,away,leave,feet,last=0,visits=0;
+  let love=0,feet,last=0,visits=0;
   try {love=Number(localStorage.getItem('cafe-pets'))||0;}catch{}
   function hide(){
     cat.hidden=true;clearInterval(feet);
-    away=setTimeout(visit,Math.max(6000,31000/(1+love*.18))*(.8+Math.random()*.5));
+    setTimeout(visit,Math.max(6000,31000/(1+love*.18))*(.8+Math.random()*.5));
   }
   function visit(){
     visits++;
@@ -192,7 +193,7 @@ function setTable(open) {
       cat.className='station visitor walking';let i=0;
       img.src=frames[2];feet=setInterval(()=>img.src=frames[2+(++i%2)],240);
     },3500);
-    leave=setTimeout(hide,walk?15500:11500);
+    setTimeout(hide,walk?15500:11500);
   }
   function pet(){
     if(Date.now()-last<350)return;last=Date.now();
@@ -206,7 +207,7 @@ function blender(dialog,cakes,candies,state,onKeep){
   const sources=[];
   const add=(name,...colors)=>sources.push({name,colors:colors.filter(Boolean)});
   const lines=thing=>(thing?.lines||[]).map(l=>l.color);
-  const ingredients=d=>[d.color,...lines(d.mold),...lines(d.fruit)];
+  const ingredients=d=>[d.fruit?.peeled && d.color===Fruit.fruit[d.fruit.name]?'#ffcd79':d.color,...lines(d.mold),...lines(d.fruit)];
   for(const cake of cakes) {
     const all=[];
     cake.pieces.forEach((p,i)=>{

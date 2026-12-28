@@ -167,7 +167,7 @@
     return '<h3>Color</h3><div class="palette">'+colors.map((c,i)=>
       '<button class="swatch" style="--swatch:'+c+'" aria-label="'+names[i]+'" title="'+names[i]+
       '" data-key="'+key+'" data-value="'+c+'" aria-pressed="'+(state[key]===c)+'"></button>').join('')+
-      '<label title="Mix a color" class="customColor '+(colors.includes(state[key])?'':'selected')+'">'+
+      '<label title="Mix a color" class="customColor '+(colors.includes(state[key])||Paint.saved.includes(state[key])?'':'selected')+'">'+
       icon('plus')+'<input type="color" aria-label="Custom color" data-color="'+key+'" value="'+Paint.stops(state[key])[0]+'"></label>'+Paint.swatches(key,state[key])+'</div>';
   }
   function renderPanel() {
@@ -308,7 +308,7 @@
       case 'natural':state.paint=null;modal.close();return renderPanel();
       case 'deleteLayer':
         return showDialog('Delete a layer','<p>Pick a layer to remove it and its decorations.</p><div class="layerList">'+
-          p.layers.map((l,i)=>'<button class="secondary" data-remove-layer="'+i+'"><i style="background:'+B.flavors[l.flavor]+'"></i>'+
+          p.layers.map((l,i)=>'<button class="secondary" data-remove-layer="'+i+'"><i style="background:'+Paint.css(l.paint||B.flavors[l.flavor])+'"></i>'+
           (i+1)+' · '+l.flavor+(i===p.layers.length-1?' (top)':i===0?' (bottom)':'')+icon('trash')+'</button>').reverse().join('')+'</div>');
       case 'remove':
         remember();
@@ -352,6 +352,7 @@
           '<p><strong>Build.</strong> Add layers, then open Frost. Choose Coat a layer or Remove frosting and tap the sponge or frosting on that layer.</p>'+
           '<p><strong>Sculpt.</strong> Use Angled trim to shave off a corner. Turn 90° for the next cut. The trash button beside Add layer lets you delete one layer.</p>'+
           '<p><strong>Decorate.</strong> Tap any visible surface for toppings or draw icing across it. Drag the table to reach the back. Design a candy to add it to My candies.</p>'+
+          '<p><strong>Table tools.</strong> Tap the blender to save colors, the fruit board to slice toppings, or the plates to design a stand. The fridge keeps your cakes. Pet the blue paws when they appear.</p>'+
           '<p><strong>Combine cakes.</strong> Use + beside the cake name for a new plate. Make a smaller cake, open the first cake from the name menu, then choose Stack on top beside the smaller one.</p>'+
           '<p>'+(saved?'This browser saves your cakes automatically.':'Browser saving is unavailable.')+' Undo works until you reload.</p>');
         return;

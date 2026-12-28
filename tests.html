@@ -1,7 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <title>Creative Cafe recipe tests</title>
+<link rel="icon" href="data:,">
 <style>body{font:18px/1.6 system-ui;margin:4vw;color:#59362d;background:#fff9ed}li{color:#26755a}.error{color:#b62249}</style>
 <h1>Creative Cafe recipe tests</h1>
 <p>These checks use sample cakes. They leave your saved cakes alone.</p>
@@ -11,6 +12,10 @@
 <script src="vendor/polygon-clipping.umd.min.js"></script>
 <script src="src/recipes.js"></script>
 <script src="src/sculpt.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/models.js"></script>
+<script src="src/fruit.js"></script>
+<script src="src/table.js"></script>
 <script src="src/candy.js"></script>
 <script>
   const B=Bakery;
@@ -143,6 +148,29 @@
     q.x=1;
     B.settle({pieces:[p,q]});
     return q.y===0;
+  });
+  check('Mixing counts repeated colors and expands a saved gradient',()=>{
+    return Paint.mix(['#ff0000|#0000ff','#ff0000'],false)==='#aa0055';
+  });
+  check('Gradients remember ingredient order after saving',()=>{
+    const mix=Paint.mix(['#dd4499','#fff6dc','#883399'],true);
+    return Paint.stops(B.clone(mix)).join(',')==='#dd4499,#fff6dc,#883399';
+  });
+  check('Switching dishes moves the cake to the new serving height',()=>{
+    const scene=new THREE.Group(), d={...Dishes.defaults,pattern:'Hearts',shape:'Square'};
+    const stand=Dishes.make(scene,d), plate=Dishes.make(scene,{...d,kind:'Plate'});
+    Models.dispose(stand.g);Models.dispose(plate.g);
+    return stand.h>plate.h && !scene.children.length;
+  });
+  check('Every fruit makes a 3D topping, including peeled citrus',()=>{
+    return Object.keys(Fruit.fruit).every(name=>{
+      const g=new THREE.Group(),f=Fruit.fresh(name);
+      f.peeled=['Orange','Kumquat'].includes(name);
+      Fruit.model(g,f);
+      const positions=g.children[0].geometry.attributes.position;
+      Models.dispose(g);
+      return positions.count>0 && positions.array.every(Number.isFinite);
+    });
   });
   document.querySelector('h2').textContent=failed?failed+' tests failed':'All checks passed';
 </script>

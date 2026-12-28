@@ -1,4 +1,4 @@
-﻿// Fruit is drawn in board coordinates. The same picture becomes the skin of the 3D slice.
+// Fruit is drawn in board coordinates. The same picture becomes the skin of the 3D slice.
 const Fruit=(()=>{
   const fruit={Strawberry:'#ee344e',Orange:'#ff941f',Apple:'#e73a44',Blueberry:'#505fa2',Mint:'#56ac4c',Raspberry:'#dc2256',Kumquat:'#ffae22'};
   const shelf=[];
@@ -19,7 +19,8 @@ const Fruit=(()=>{
   function draw(c,f,board=false) {
     const {name,peeled,cut}=f;
     const citrus=['Orange','Kumquat'].includes(name);
-    const skin=peeled?'#ffcd79':f.color;
+    const tinted=f.color!==fruit[name];
+    const skin=peeled && !tinted?'#ffcd79':f.color;
     const grad=c.createRadialGradient(113,81,4,156,158,138);
     grad.addColorStop(0,'#fff7');grad.addColorStop(.55,'#ffffff00');grad.addColorStop(1,'#65112355');
     function oval(x,y,w,h,fill,a=0){
@@ -72,6 +73,10 @@ const Fruit=(()=>{
         if(cut)oval(150,150,95,95,'#a8c58a');
         for(let i=0;i<5;i++)oval(150+19*Math.sin(i*1.257),132+19*Math.cos(i*1.257),12,25,'#36336e',-i*1.257);
       }
+      if(tinted && (cut || peeled)){
+        c.globalAlpha=.68;c.fillStyle=Paint.fill(c,f.color,40,260);
+        c.fillRect(0,0,300,300);c.globalAlpha=1;
+      }
       c.fillStyle=grad;c.fillRect(0,0,300,300);
       for(const l of f.lines)line(l.points,Paint.fill(c,l.color,40,260),l.width);
       c.restore();
@@ -88,7 +93,7 @@ const Fruit=(()=>{
     const tex=Models.paint(300,300,c=>draw(c,f));
     const top=new THREE.MeshStandardMaterial({map:tex,roughness:.43});
     const depth=f.name==='Mint'?.036:f.cut?.115:.23;
-    const m=Models.solid(g,rings.map(r=>r.map(([a,b])=>[(a-x)*s,(b-z)*s])),depth,0,top,f.peeled?'#ffd69b':f.color,.009);
+    const m=Models.solid(g,rings.map(r=>r.map(([a,b])=>[(a-x)*s,(b-z)*s])),depth,0,top,f.peeled && f.color===fruit[f.name]?'#ffd69b':f.color,.009);
     m.userData.fruitMap=true;
     const {position,uv}=m.geometry.attributes;
     for(let i=0;i<m.geometry.groups[0].count;i++)uv.setXY(i,(position.getX(i)/s+x)/300,1-(z-position.getY(i)/s)/300);
@@ -108,6 +113,9 @@ const Fruit=(()=>{
       get('#backFruit').disabled=!history.length;get('#fruitInk').hidden=mode==='Cut';
       get('#fruitHint').textContent=mode==='Cut'?'Drag a line to slice. Tap the piece you want to use.':'Draw icing on the fruit. The pink outline marks your piece.';
     };
+    const width=get('input[type=range]');
+    width.oninput=()=>width.style.setProperty('--fill',100*(width.value-3)/22+'%');
+    width.oninput();
     Paint.bind(dialog,(_,c)=>color=c);
     dialog.querySelectorAll('[data-fruit]').forEach(b=>b.onclick=()=>{f=fresh(b.dataset.fruit);history=[];render();});
     get('#sliceFruit').onclick=()=>{mode='Cut';render();};

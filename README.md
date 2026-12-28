@@ -4,7 +4,15 @@
 
 To play offline, double-click **index.html**. Keep the files and folders together. The game uses WebGL, the browser feature that draws 3D graphics. The online and offline versions save your cakes separately.
 
-![The starter cake with drippy frosting and two custom candies beside the My candies collection](preview.png)
+![The starter cake between the blender, fridge, fruit board, blue paws and plates](preview.png)
+
+## Around the table
+
+- **Blender** — Choose an ingredient and tap **+ Add**. Add more ingredients, including whole cakes, or pick an extra color. The blender takes copies. **One color** averages the colors. **Gradient** puts them in order. Tap a jar item to remove it, or **Keep mix** to save the result. Try it in **Frost**, **Decorate**, or **Layers → Layer color** for your next sponge.
+- **Fridge** — Open a saved cake, start another, or stack a copy of another cake on yours. Each cake remembers its own serving dish.
+- **Fruit board** — Pick fruit or mint. You can peel an orange or kumquat. Drag a straight cut across the selected piece, tap the part you want and draw icing in **Decorate**. Press **Use selected piece**, then tap the cake. Your piece stays in **My fruit**.
+- **Plates** — Pick a plate or stand. Change the shape, size, dish color, pattern and pattern color separately. Watch the preview on your cake. Press **Keep dish** to save it or close the window to cancel.
+- **Blue paws** — Tap or stroke the cat when she visits. As she gets to know you, she comes back sooner, peeks up and sometimes jumps onto the table for a walk.
 
 ## Try making a two-tier cake
 
@@ -39,6 +47,9 @@ Undo cake changes with **Ctrl+Z** and redo with **Ctrl+Y**. Your browser saves t
 | [src/recipes.js](src/recipes.js) | Keeps the ingredients, outlines and positions. Handles vertical cuts, layer deletion and where pieces land. |
 | [src/sculpt.js](src/sculpt.js) | Trims each layer with a flat knife or curved sphere and closes the newly exposed faces. |
 | [src/models.js](src/models.js) | Turns those recipes into 3D sponge, icing and toppings. |
+| [src/table.js](src/table.js) and [table.css](table.css) | Make the clickable table objects, cat visits, blender and serving dishes. |
+| [src/paint.js](src/paint.js) | Mixes and saves colors. Draws the same gradient in the palette and on 3D objects. |
+| [src/fruit.js](src/fruit.js) | Cuts fruit outlines and wraps each slice in the picture drawn on the board. |
 | [src/stage.js](src/stage.js) | Builds the kitchen and handles lights, camera and photos. |
 | [src/game.js](src/game.js) | Connects player actions to recipes, animates drops, and handles saving and undo. |
 | [src/candy.js](src/candy.js) | Turns your drawing into a reusable candy design. |
